@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integração E-mail - Jira</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 0;
+            text-align: center;
+            margin-bottom: 30px;
+            border-radius: 10px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+            margin-right: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .results {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            background-color: #f9f9f9;
+        }
+        
+        .result-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result-item.success {
+            border-left-color: #28a745;
+            background-color: #d4edda;
+        }
+        
+        .result-item.error {
+            border-left-color: #dc3545;
+            background-color: #f8d7da;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .email-structure {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔗 Integração E-mail - Jira</h1>
+            <p>Sistema automatizado para criação de chamados a partir de e-mails</p>
+        </div>
+        
+        <div class="card">
+            <h2>📧 Estrutura Recomendada para E-mails</h2>
+            <p>Para melhor funcionamento da automação, recomendamos que os e-mails sigam esta estrutura:</p>
+            
+            <div class="email-structure">
+<strong>Assunto:</strong> [TIPO_CHAMADO] - [RESUMO_BREVE_DO_PROBLEMA]
+
+<strong>Corpo do E-mail:</strong>
+Nome do Solicitante: [Nome Completo]
+E-mail do Solicitante: [email@exemplo.com]
+Telefone de Contato: [Telefone com DDD (opcional)]
+
+Prioridade: [BAIXA/MEDIA/ALTA/URGENTE]
+
+Descrição Detalhada do Problema/Solicitação:
+[Descreva aqui o problema ou solicitação em detalhes]
+
+Impacto (se incidente): [Descreva o impacto do problema]
+
+Anexos: [Mencione se há anexos importantes]
+            </div>
+            
+            <p><strong>Tipos de Chamado:</strong> INCIDENTE, SOLICITACAO, DUVIDA, REQUISICAO, BUG</p>
+        </div>
+        
+        <div class="grid">
+            <div class="card">
+                <h2>⚙️ Configuração do Jira</h2>
+                <div class="form-group">
+                    <label for="jira_url">URL do Jira:</label>
+                    <input type="text" id="jira_url" placeholder="https://xrapha20.atlassian.net" value="https://xrapha20.atlassian.net">
+                </div>
+                <div class="form-group">
+                    <label for="jira_username">Usuário do Jira:</label>
+                    <input type="text" id="jira_username" placeholder="seu.email@empresa.com">
+                </div>
+                <div class="form-group">
+                    <label for="jira_api_token">Token da API do Jira:</label>
+                    <input type="password" id="jira_api_token" placeholder="Seu token de API">
+                </div>
+                <div class="form-group">
+                    <label for="project_key">Chave do Projeto:</label>
+                    <input type="text" id="project_key" placeholder="PROJ">
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📧 Configuração do E-mail</h2>
+                <div class="form-group">
+                    <label for="email_server">Servidor IMAP:</label>
+                    <input type="text" id="email_server" placeholder="imap.gmail.com" value="imap.gmail.com">
+                </div>
+                <div class="form-group">
+                    <label for="email_username">Usuário do E-mail:</label>
+                    <input type="text" id="email_username" placeholder="xrapha20@gmail.com" value="xrapha20@gmail.com">
+                </div>
+                <div class="form-group">
+                    <label for="email_password">Senha do E-mail:</label>
+                    <input type="password" id="email_password" placeholder="Sua senha ou app password">
+                </div>
+                <div class="form-group">
+                    <label for="folder">Pasta (opcional):</label>
+                    <input type="text" id="folder" placeholder="INBOX" value="INBOX">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="use_ssl" checked> Usar SSL
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>🔧 Ações</h2>
+            <button class="btn" onclick="testConnections()">Testar Conexões</button>
+            <button class="btn btn-secondary" onclick="processEmails()">Processar E-mails</button>
+            
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Processando...</p>
+            </div>
+            
+            <div id="status"></div>
+        </div>
+        
+        <div class="card">
+            <h2>📊 Resultados</h2>
+            <div id="results" class="results">
+                <p>Nenhum processamento realizado ainda.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        function getFormData() {
+            return {
+                jira_url: document.getElementById('jira_url').value,
+                jira_username: document.getElementById('jira_username').value,
+                jira_api_token: document.getElementById('jira_api_token').value,
+                project_key: document.getElementById('project_key').value,
+                email_server: document.getElementById('email_server').value,
+                email_username: document.getElementById('email_username').value,
+                email_password: document.getElementById('email_password').value,
+                folder: document.getElementById('folder').value || 'INBOX',
+                use_ssl: document.getElementById('use_ssl').checked
+            };
+        }
+        
+        async function testConnections() {
+            showLoading();
+            showStatus('Testando conexões...', 'info');
+            
+            try {
+                const data = getFormData();
+                const response = await fetch('/api/test-connection', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    let message = 'Resultados dos testes:\n';
+                    message += `E-mail: ${result.email_connection ? '✅ Conectado' : '❌ Falha'}\n`;
+                    message += `Jira: ${result.jira_connection ? '✅ Conectado' : '❌ Falha'}`;
+                    
+                    if (result.errors.length > 0) {
+                        message += '\n\nErros:\n' + result.errors.join('\n');
+                        showStatus(message, 'error');
+                    } else {
+                        showStatus(message, 'success');
+                    }
+                } else {
+                    showStatus(`Erro: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`Erro de conexão: ${error.message}`, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function processEmails() {
+            showLoading();
+            showStatus('Processando e-mails...', 'info');
+            
+            try {
+                const data = getFormData();
+                const response = await fetch('/api/process-emails', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus(`Processados ${result.processed_emails} e-mails`, 'success');
+                    displayResults(result.results);
+                } else {
+                    showStatus(`Erro: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`Erro de conexão: ${error.message}`, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (results.length === 0) {
+                resultsDiv.innerHTML = '<p>Nenhum e-mail encontrado para processar.</p>';
+                return;
+            }
+            
+            let html = '';
+            results.forEach(result => {
+                const statusClass = result.status === 'success' ? 'success' : 'error';
+                const icon = result.status === 'success' ? '✅' : '❌';
+                
+                html += `
+                    <div class="result-item ${statusClass}">
+                        <strong>${icon} ${result.email_subject}</strong><br>
+                        <small>ID do E-mail: ${result.email_id}</small><br>
+                `;
+                
+                if (result.status === 'success') {
+                    html += `
+                        <span>Chamado criado: <strong>${result.jira_issue_key}</strong></span><br>
+                        <small>ID do Jira: ${result.jira_issue_id}</small>
+                    `;
+                } else {
+                    html += `<span style="color: #dc3545;">Erro: ${result.error}</span>`;
+                }
+                
+                html += '</div>';
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+        
+        // Carregar valores salvos no localStorage
+        window.onload = function() {
+            const fields = ['jira_url', 'jira_username', 'project_key', 'email_server', 'email_username', 'folder'];
+            fields.forEach(field => {
+                const saved = localStorage.getItem(field);
+                if (saved) {
+                    document.getElementById(field).value = saved;
+                }
+            });
+        };
+        
+        // Salvar valores no localStorage quando mudarem
+        document.addEventListener('input', function(e) {
+            if (e.target.type !== 'password') {
+                localStorage.setItem(e.target.id, e.target.value);
+            }
+        });
+    </script>
+</body>
+</html>
